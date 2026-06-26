@@ -1,4 +1,3 @@
-# terraform/providers.tf
 terraform {
   required_version = ">= 1.6"
   required_providers {
@@ -10,12 +9,12 @@ terraform {
 }
 
 provider "aws" {
-  region  = "us-east-2"
-  profile = "pennymac"
+  region  = var.aws_region
+  profile = var.aws_profile
 
   default_tags {
     tags = {
-      Project   = "tre-stocks-challenge"
+      Project   = var.project_name
       ManagedBy = "Terraform"
     }
   }
