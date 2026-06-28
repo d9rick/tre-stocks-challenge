@@ -16,8 +16,8 @@ resource "null_resource" "build" {
   }
 
   provisioner "local-exec" {
-    interpreter = ["powershell", "-ExecutionPolicy", "Bypass", "-File"]
-    command     = "${path.module}/build.ps1 -SourceDir ${local.source_dir} -BuildDir ${local.build_dir}"
+    interpreter = ["powershell", "-ExecutionPolicy", "Bypass", "-Command"]
+    command     = "& \"${path.module}/build.ps1\" -SourceDir \"${local.source_dir}\" -BuildDir \"${local.build_dir}\""
   }
 }
 
