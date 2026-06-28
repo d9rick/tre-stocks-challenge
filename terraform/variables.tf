@@ -23,3 +23,15 @@ variable "watchlist" {
   type        = list(string)
   default     = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "NVDA"]
 }
+
+variable "massive_api_key" {
+  description = "Massive API key. Supply via TF_VAR_massive_api_key"
+  type        = string
+  sensitive   = true
+}
+
+variable "schedule_expression" {
+  description = "EventBridge schedule for the daily ingestion run (UTC)."
+  type        = string
+  default     = "cron(0 23 * * ? *)"
+}
