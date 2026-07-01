@@ -17,6 +17,18 @@ function formatDate(iso) {
 }
 
 export default function MoverRow({ mover, maxAbs }) {
+  // Weekend / holiday placeholder rows carry no price data.
+  if (mover.closed) {
+    return (
+      <tr className="closed-row">
+        <td className="date">{formatDate(mover.date)}</td>
+        <td className="closed-note" colSpan={4}>
+          Market closed
+        </td>
+      </tr>
+    );
+  }
+
   const gain = mover.percentChange >= 0;
   const tone = gain ? "up" : "down";
   const width = maxAbs > 0 ? (Math.abs(mover.percentChange) / maxAbs) * 100 : 0;

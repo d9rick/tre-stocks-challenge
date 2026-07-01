@@ -2,6 +2,36 @@ import { useEffect, useState } from "react";
 import { fetchMovers } from "./api.js";
 import MoverRow from "./components/MoverRow.jsx";
 
+// The market is closed on weekends, so those days are never stored.
+function withMarketClosed(movers) {
+  const toISO = (d) => d.toISOString().slice(0, 10);
+  const parse = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  };
+
+  const out = [];
+  for (let i = 0; i < movers.length; i++) {
+    out.push(movers[i]);
+
+    const older = movers[i + 1];
+    if (!older) break;
+
+    // Walk backwards through the days strictly between this row and the next.
+    const stop = parse(older.date);
+    const cursor = parse(movers[i].date);
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    while (cursor > stop) {
+      const day = cursor.getUTCDay(); // 0 = Sun, 6 = Sat
+      if (day === 0 || day === 6) {
+        out.push({ date: toISO(cursor), closed: true });
+      }
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+  }
+  return out;
+}
+
 export default function App() {
   const [movers, setMovers] = useState([]);
   const [status, setStatus] = useState("loading"); // loading | ready | error
@@ -27,7 +57,7 @@ export default function App() {
   // Largest absolute swing across the window, used to scale the inline bars.
   const maxAbs = movers.reduce(
     (max, m) => Math.max(max, Math.abs(m.percentChange)),
-    0
+    0,
   );
 
   return (
@@ -36,10 +66,15 @@ export default function App() {
         <div>
           <h1>TRE Watchlist · Top Movers</h1>
           <p className="subtitle">
-            The single biggest daily mover from AAPL, MSFT, GOOGL, AMZN, TSLA, NVDA.
+            The single biggest daily mover from AAPL, MSFT, GOOGL, AMZN, TSLA,
+            NVDA.
           </p>
         </div>
-        <button className="refresh" onClick={load} disabled={status === "loading"}>
+        <button
+          className="refresh"
+          onClick={load}
+          disabled={status === "loading"}
+        >
           {status === "loading" ? "Refreshing…" : "Refresh"}
         </button>
       </header>
@@ -72,7 +107,7 @@ export default function App() {
               </tr>
             </thead>
             <tbody>
-              {movers.map((m) => (
+              {withMarketClosed(movers).map((m) => (
                 <MoverRow key={m.date} mover={m} maxAbs={maxAbs} />
               ))}
             </tbody>
@@ -81,7 +116,8 @@ export default function App() {
       )}
 
       <footer className="footer">
-        Last {movers.length} trading day{movers.length === 1 ? "" : "s"} · data via Massive
+        Last {movers.length} trading day{movers.length === 1 ? "" : "s"} · data
+        via Massive
       </footer>
     </div>
   );
