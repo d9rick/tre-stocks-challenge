@@ -6,3 +6,4 @@
 # Lambda build artifacts
 terraform/modules/ingestion/build/
 terraform/modules/ingestion/*.zip
+terraform/modules/api/*.zip

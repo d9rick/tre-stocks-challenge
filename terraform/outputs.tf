@@ -24,3 +24,8 @@ output "ingestion_schedule_rule" {
   description = "EventBridge rule driving the daily ingestion run."
   value       = module.ingestion.schedule_rule_name
 }
+
+output "api_movers_url" {
+  description = "Public URL for the GET /movers endpoint."
+  value       = module.api.movers_url
+}
