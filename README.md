@@ -30,7 +30,8 @@ the winner in DynamoDB, and serves the history on a public dashboard.
   the last 7 stored winners as JSON.
 - **Frontend** (`frontend`) — a React/Vite SPA on S3, served over HTTPS via
   CloudFront. Shows the mover history as a color-coded table with inline move bars,
-  and marks weekend gaps as "Market closed."
+  marks weekend gaps as "Market closed," lets you filter by ticker, and charts the
+  visible daily swings.
 
 Ingestion and retrieval are **separate Lambdas** with **separate least-privilege
 IAM roles** (ingestion can only `PutItem` + read the secret; the API can only
@@ -49,11 +50,14 @@ IAM roles** (ingestion can only `PutItem` + read the secret; the API can only
 ## Deploy
 
 ```powershell
-# 1. Provide the Massive API key (never commit it)
+# 1. Provide the Massive API key (either option; both feed var.massive_api_key)
+#    a) a gitignored auto-loaded tfvars file (no prompt, nothing to type):
+cd terraform
+Copy-Item secrets.auto.tfvars.example secrets.auto.tfvars   # then paste your key
+#    b) or an environment variable:
 $env:TF_VAR_massive_api_key = "your-massive-api-key"
 
 # 2. From the terraform/ directory
-cd terraform
 terraform init
 terraform apply
 ```
@@ -81,14 +85,14 @@ aws lambda invoke --function-name tre-stocks-challenge-ingestion `
 
 ## Configuration
 
-| Where | Variable | Default | Purpose |
-|-------|----------|---------|---------|
-| Terraform | `massive_api_key` | — (required) | Massive API key, via `TF_VAR_massive_api_key` |
-| Terraform | `aws_region` | `us-east-2` | Region for all resources |
-| Terraform | `aws_profile` | `pennymac` | Local AWS CLI profile |
-| Terraform | `schedule_expression` | `cron(0 23 * * ? *)` | Daily ingestion time (UTC) |
-| API Lambda | `DAYS` | `7` | How many recent days `/movers` returns |
-| Frontend | `VITE_API_URL` | api output | Baked into the SPA at build time |
+| Where      | Variable              | Default              | Purpose                                       |
+| ---------- | --------------------- | -------------------- | --------------------------------------------- |
+| Terraform  | `massive_api_key`     | — (required)         | Massive API key, via `TF_VAR_massive_api_key` |
+| Terraform  | `aws_region`          | `us-east-2`          | Region for all resources                      |
+| Terraform  | `aws_profile`         | `pennymac`           | Local AWS CLI profile                         |
+| Terraform  | `schedule_expression` | `cron(0 23 * * ? *)` | Daily ingestion time (UTC)                    |
+| API Lambda | `DAYS`                | `7`                  | How many recent days `/movers` returns        |
+| Frontend   | `VITE_API_URL`        | api output           | Baked into the SPA at build time              |
 
 The Massive key is stored in **AWS Secrets Manager** and read by the ingestion
 Lambda at runtime — it is never placed in an environment variable or committed.
@@ -101,8 +105,14 @@ Lambda at runtime — it is never placed in an environment variable or committed
 {
   "count": 2,
   "movers": [
-    { "date": "2026-06-29", "ticker": "TSLA", "percentChange": 7.87,
-      "closePrice": 411.84, "openPrice": 381.79, "absolutePercentChange": 7.87 }
+    {
+      "date": "2026-06-29",
+      "ticker": "TSLA",
+      "percentChange": 7.87,
+      "closePrice": 411.84,
+      "openPrice": 381.79,
+      "absolutePercentChange": 7.87
+    }
   ]
 }
 ```
@@ -117,7 +127,7 @@ SPA can call the API directly.
   (`lambdas/ingestion/mover.py`). Requests are also spaced out to stay under the
   free tier's 5 req/min ceiling.
 - **Partial failures** — if a single ticker fails, it's skipped and the run
-  proceeds with the rest; the day is only failed if *every* ticker fails.
+  proceeds with the rest; the day is only failed if _every_ ticker fails.
 - **Weekends** — Saturdays/Sundays have no market data, so nothing is stored;
   the frontend renders those gaps as "Market closed."
 
@@ -140,7 +150,7 @@ frontend/                # React/Vite SPA
 
 ## Trade-offs & notes
 
-- **1-day ingestion lag** — the job stores the *previous* weekday's winner, so the
+- **1-day ingestion lag** — the job stores the _previous_ weekday's winner, so the
   most recent trading day appears after the next run. This keeps the logic simple
   and avoids racing the market close.
 - **Holidays** — `previous_weekday()` skips weekends but not market holidays; on a
