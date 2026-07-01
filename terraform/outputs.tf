@@ -29,3 +29,18 @@ output "api_movers_url" {
   description = "Public URL for the GET /movers endpoint."
   value       = module.api.movers_url
 }
+
+output "frontend_url" {
+  description = "Public HTTPS URL of the dashboard (CloudFront)."
+  value       = module.frontend.url
+}
+
+output "frontend_bucket" {
+  description = "S3 bucket serving the SPA assets."
+  value       = module.frontend.bucket_name
+}
+
+output "frontend_distribution_id" {
+  description = "CloudFront distribution ID for the SPA (used for cache invalidation)."
+  value       = module.frontend.distribution_id
+}
