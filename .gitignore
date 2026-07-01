@@ -3,6 +3,10 @@
 *.tfstate
 *.tfstate.*
 
+# Terraform var files hold secrets
+*.auto.tfvars
+!*.tfvars.example
+
 # Lambda build artifacts
 terraform/modules/ingestion/build/
 terraform/modules/ingestion/*.zip
